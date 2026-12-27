@@ -6,6 +6,14 @@
 
 **December 27, 2026 edition** · 194 monthly rows, 192 numeric observations. November 2026 counted 125,399 new names. December has 110,586 as of 00:11 UTC on December 27 and remains provisional.
 
+## Missing monthly cutoff
+
+[Quarterly totals](data/new_packages_quarterly.csv) cover every quarter from 2010 Q4 to 2026 Q4. The first and last are partial. Use this file when a continuous series is needed. The pipeline never allocates counts across quarters when an interval straddles a quarter boundary.
+
+The [name list](https://registry.npmjs.org/all-the-package-names) jumped from version 2.0.2154 on May 14, 2025 to 2.0.2155 on July 1. The [June 1 upstream commit](https://github.com/nice-registry/all-the-package-repos/commit/a0a4a027aeee92d26671a71b9029f55115d885d2) changed only metadata and reported an error. The [last package file update before June ended](https://github.com/nice-registry/all-the-package-repos/commit/d1730262b5c5b90aadc053a4092d8c798b1890a7) was May 2.
+
+The May 1 to July 1 interval recorded 102,019 first appearances. There is no defensible monthly split. The 2025 Q2 count is 20,125 for April plus 102,019 for May–June, or **122,144**. The July 1 list arrived at 18:28 UTC. The value measures first appearances between snapshots and can miss short-lived packages.
+
 ## Coverage
 
 | Period (UTC) | Measurement | Caveat |

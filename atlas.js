@@ -27,12 +27,14 @@ async function csv(file){
 async function init(){
   const [monthly,intervals,pins]=await Promise.all([csv('data/new_packages_monthly'),csv('data/intervals'),csv('pipeline/snapshots')]);
   const totals={new_packages:0,scoped:0,unscoped:0};
-  const byStart=new Map(intervals.map(r=>[r.start,r]));
-  data=monthly.map(r=>{
-    const interval=byStart.get(r.month);
+  // Assign a combined interval to its closing check for cumulative counts only.
+  const byEnd=new Map(intervals.map(r=>[r.end,r]));
+  data=monthly.map((r,i)=>{
+    const interval=byEnd.get(monthly[i+1]?.month ?? intervals.at(-1).end);
+    const closed=interval!=null || r.new_packages!=null;
     const delta=interval||r;
     for(const k in totals) totals[k]+=delta[k]??0;
-    const missing=r.new_packages==null;
+    const missing=!closed;
     return {...r, total:missing?null:totals.new_packages,
       totalScoped:missing?null:totals.scoped,totalUnscoped:missing?null:totals.unscoped,
       share:r.new_packages ? 100*r.scoped/r.new_packages:null,
@@ -65,6 +67,9 @@ async function init(){
   window.addEventListener('resize',render);
 }
 function table(){
+  const note=$('#coverage');
+  note.hidden=$('#year').value!=='2025';
+  note.innerHTML='May and June share one count of <b>102,019</b> new names. The June 1 list was missing. April brings Q2 to <b>122,144</b>. <a href="data/new_packages_quarterly.csv" download>Quarterly CSV ↓</a>';
   $('tbody').innerHTML=data.filter(r=>r.month.startsWith($('#year').value)).reverse().map(r=>
     '<tr>'+[month(r.month),fmt(r.new_packages),fmt(r.scoped),fmt(r.unscoped),value(r.share,'share'),statusText[r.status]]
     .map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
@@ -103,7 +108,12 @@ function point(e){
 function inspect(i,active){
   index=Math.min(rows.length-1,Math.max(0,i));
   const r=rows[index];
-  $('#period').textContent=month(r.month)+' · '+(metric==='closing'&&r.method==='creation'?'No list':statusText[r.status]);
+  const combined=r.status==='missing_boundary' && r[metric]!=null;
+  const label=combined?'July 1 check':metric==='closing'&&r.method==='creation'?'No list':statusText[r.status];
+  $('#period').textContent=month(r.month)+' · '+label;
+  $('#definition').textContent=r.status==='missing_boundary'
+    ? 'May and June 2025 added 102,019 names together. The June 1 snapshot is unavailable.'
+    : metrics[metric][1];
   $('#value').textContent=value(r[metric],metric);
   const cumulative=metric==='total';
   const parts=cumulative ? ['totalScoped','totalUnscoped']:['scoped','unscoped'];

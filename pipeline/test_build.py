@@ -2,6 +2,7 @@ import csv
 import unittest
 from build import ROOT, OUT, process, month_index
 from update import extend
+from quarterly import aggregate, FIELDS
 
 
 def read(path):
@@ -22,6 +23,24 @@ class Tests(unittest.TestCase):
         gap, after = rows
         self.assertEqual(gap[-1], 'missing_boundary')
         self.assertEqual(after[4], 0)
+
+    def test_quarterly(self):
+        monthly = read(OUT/'new_packages_monthly.csv')
+        intervals = read(OUT/'intervals.csv')
+        q = read(OUT/'new_packages_quarterly.csv')
+        target = next(r for r in q if r['quarter'] == '2025-Q2')
+        self.assertEqual(target['status'], 'combined_interval')
+        self.assertEqual(int(target['new_packages']), 20125 + 102019)
+        for k in FIELDS:
+            expected = sum(int(r[k] or 0) for r in monthly)
+            expected += sum(int(r[k]) for r in intervals if r['status'] == 'missing_boundary')
+            self.assertEqual(sum(int(r[k]) for r in q), expected)
+
+    def test_cross_quarter_gap(self):
+        monthly = [dict(month=m, method='snapshot', status='missing_boundary')
+                   for m in ('2025-06','2025-07')]
+        intervals = [dict(start='2025-06', end='2025-08', status='missing_boundary')]
+        self.assertEqual([r[4] for r in aggregate(monthly, intervals)], ['unresolved'] * 2)
 
     def test_update(self):
         pins = [dict(boundary='2026-12',published_utc='2026-12-01'),
