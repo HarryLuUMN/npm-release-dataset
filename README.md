@@ -1,5 +1,7 @@
 # npm release dataset
 
+[Explore the interactive npm Release Atlas](https://harryluumn.github.io/npm-release-dataset/) · [Download monthly data](data/new_packages_monthly.csv)
+
 **[Monthly new npm packages](data/new_packages_monthly.csv)** counts a package name once, including its scope. A new version of an existing name does not add another package. Names published and removed between monthly observations are excluded when the source reflects the removal. No download counts are used.
 
 **December 27, 2026 edition** · 194 monthly rows, 192 numeric observations. November 2026 counted 125,399 new names. December has 110,586 as of 00:11 UTC on December 27 and remains provisional.
