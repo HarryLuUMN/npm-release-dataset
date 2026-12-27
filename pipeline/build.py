@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fetch import check
 from quarterly import build_quarters
+from reconstruct import rebuild
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT.parent / 'data'
@@ -115,8 +116,9 @@ def build(cache):
             rows.append([start, *result[4:7], 'snapshot', result[-1]])
     save('intervals.csv', ['start','end','opening','closing',*FIELDS,
                            'returning','disappeared','status'], intervals)
-    save('new_packages_monthly.csv', ['month', *FIELDS, 'method', 'status'], rows)
+    save('new_packages_observed.csv', ['month', *FIELDS, 'method', 'status'], rows)
     build_quarters()
+    rebuild()
 
 
 if __name__ == '__main__':

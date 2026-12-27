@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s);
 const fmt = n => n == null ? '—' : n.toLocaleString('en-US');
 const month = s => new Date(s+'-01T00:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});
-const statusText = {observed:'Monthly list',survivors:'Archive',partial_start:'Partial archive',late_boundary:'Late cutoff',missing_boundary:'Missing cutoff',provisional:'Provisional'};
+const statusText = {estimated:'Estimated',observed:'Monthly list',survivors:'Archive',partial_start:'Partial archive',late_boundary:'Late cutoff',missing_boundary:'Missing cutoff',provisional:'Provisional'};
 const metrics = {
   total:['Cumulative names','Distinct names observed since November 2010, including those later removed.'],
   new_packages:['New packages','Names observed for the first time this month. Each name counts once.'],
@@ -27,12 +27,12 @@ async function csv(file){
 async function init(){
   const [monthly,intervals,pins]=await Promise.all([csv('data/new_packages_monthly'),csv('data/intervals'),csv('pipeline/snapshots')]);
   const totals={new_packages:0,scoped:0,unscoped:0};
-  // Assign a combined interval to its closing check for cumulative counts only.
+  // The monthly split already includes the combined count. Use the interval for inventory only.
   const byEnd=new Map(intervals.map(r=>[r.end,r]));
   data=monthly.map((r,i)=>{
     const interval=byEnd.get(monthly[i+1]?.month ?? intervals.at(-1).end);
     const closed=interval!=null || r.new_packages!=null;
-    const delta=interval||r;
+    const delta=r.new_packages==null ? interval||r : r;
     for(const k in totals) totals[k]+=delta[k]??0;
     const missing=!closed;
     return {...r, total:missing?null:totals.new_packages,
@@ -69,7 +69,7 @@ async function init(){
 function table(){
   const note=$('#coverage');
   note.hidden=$('#year').value!=='2025';
-  note.innerHTML='May and June share one count of <b>102,019</b> new names. The June 1 list was missing. April brings Q2 to <b>122,144</b>. <a href="data/new_packages_quarterly.csv" download>Quarterly CSV ↓</a>';
+  note.innerHTML='May and June are <b>estimates</b> based on package creation dates. Their combined count of <b>102,019</b> was measured directly. <a href="data/new_packages_observed.csv" download>Original CSV ↓</a>';
   $('tbody').innerHTML=data.filter(r=>r.month.startsWith($('#year').value)).reverse().map(r=>
     '<tr>'+[month(r.month),fmt(r.new_packages),fmt(r.scoped),fmt(r.unscoped),value(r.share,'share'),statusText[r.status]]
     .map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
@@ -108,11 +108,11 @@ function point(e){
 function inspect(i,active){
   index=Math.min(rows.length-1,Math.max(0,i));
   const r=rows[index];
-  const combined=r.status==='missing_boundary' && r[metric]!=null;
-  const label=combined?'July 1 check':metric==='closing'&&r.method==='creation'?'No list':statusText[r.status];
+  const combined=r.status==='estimated' && (metric==='total'||metric==='closing') && r.month==='2025-06';
+  const label=combined?'July 1 check':metric==='closing'&&r.closing==null?'No list':statusText[r.status];
   $('#period').textContent=month(r.month)+' · '+label;
-  $('#definition').textContent=r.status==='missing_boundary'
-    ? 'May and June 2025 added 102,019 names together. The June 1 snapshot is unavailable.'
+  $('#definition').textContent=r.status==='estimated'
+    ? 'May and June added 102,019 names together. Creation dates estimate the split because the June 1 list is missing.'
     : metrics[metric][1];
   $('#value').textContent=value(r[metric],metric);
   const cumulative=metric==='total';
@@ -127,7 +127,7 @@ function dot(x,y,r,fill){
   return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" stroke="#111" stroke-width="1.4" fill="'+fill+'"/>';
 }
 function chart(el,key,small){
-  const series=key==='closing'?rows.filter(r=>r.method==='snapshot'):rows;
+  const series=key==='closing'?rows.filter(r=>r.method!=='creation'):rows;
   const w=el.clientWidth,h=el.clientHeight,L=small?34:43,R=w-(small?10:22),B=h-24,T=13;
   const max=Math.max(...series.map(r=>r[key]));
   const ticks=small?2:key==='total'?7:4;
@@ -176,6 +176,11 @@ function chart(el,key,small){
     const main=k===key,dashed=k.toLowerCase().includes('unscoped')&&!main;
     html+='<path d="'+path+'" fill="none" stroke="'+(main?'#090909':dashed?'#999':'#555')+'" stroke-width="'+(main?small?1.8:3.4:1.5)+'" stroke-linejoin="round" stroke-dasharray="'+(dashed?'5 3':'')+'"/>';
     if(main)series.forEach((r,i)=>{
+      const estimated=r.status==='estimated' && key!=='closing' && !(key==='total'&&r.month==='2025-06');
+      if(estimated && r[k]!=null){
+        const size=small?3:5;
+        html+='<path transform="translate('+x(i)+' '+y(r[k])+')" d="M0 -'+size+'L'+size+' 0L0 '+size+'L-'+size+' 0Z" fill="white" stroke="black" stroke-width="1.4"/>';
+      }
       if(r[k]!=null&&(partial(r)||i===series.length-1||i===series.length-2&&partial(series.at(-1))))
         html+=dot(x(i),y(r[k]),small?2.2:3.7,partial(r)?'white':'black');
     });

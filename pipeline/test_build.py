@@ -2,6 +2,8 @@ import csv
 import unittest
 from build import ROOT, OUT, process, month_index
 from update import extend
+from date_evidence import bucket
+from reconstruct import split
 from quarterly import aggregate, FIELDS
 
 
@@ -24,8 +26,37 @@ class Tests(unittest.TestCase):
         self.assertEqual(gap[-1], 'missing_boundary')
         self.assertEqual(after[4], 0)
 
+    def test_date_cutoffs(self):
+        self.assertEqual(bucket('2025-06-01T00:01:00+01:00'), 'may')
+        self.assertEqual(bucket('2025-06-01T00:00:00Z'), 'june')
+        self.assertEqual(bucket('2025-04-30T12:00:00Z'), 'prior')
+        self.assertEqual(bucket('2025-07-01T19:00:00Z'), 'invalid')
+        self.assertEqual(bucket(''), 'missing')
+
+    def test_expansion(self):
+        archive = dict(prior=10, may=40, june=0, july=0)
+        sample = dict(prior=1, may=1, june=3, july=0)
+        # 50 names outside the archive, with 10 per usable sample record.
+        # Weighted counts are 50 and 30. Half ties round to even.
+        self.assertEqual(split(100, archive, sample), (62,38))
+        with self.assertRaises(ValueError):
+            split(100, archive, dict(prior=2, may=0, june=0, july=0))
+
+    def test_estimated_months(self):
+        source = read(OUT/'new_packages_observed.csv')
+        rows = read(OUT/'new_packages_monthly.csv')
+        self.assertEqual(len(rows), len(source))
+        estimated = [r for r in rows if r['status'] == 'estimated']
+        self.assertEqual([r['month'] for r in estimated], ['2025-05', '2025-06'])
+        for field, total in zip(FIELDS, (102019, 47726, 54293)):
+            self.assertEqual(sum(int(r[field]) for r in estimated), total)
+        for old, new in zip(source, rows):
+            if old['new_packages']:
+                self.assertEqual(old, new)
+            self.assertEqual(int(new['new_packages']), int(new['scoped']) + int(new['unscoped']))
+
     def test_quarterly(self):
-        monthly = read(OUT/'new_packages_monthly.csv')
+        monthly = read(OUT/'new_packages_observed.csv')
         intervals = read(OUT/'intervals.csv')
         q = read(OUT/'new_packages_quarterly.csv')
         target = next(r for r in q if r['quarter'] == '2025-Q2')
@@ -50,7 +81,7 @@ class Tests(unittest.TestCase):
         self.assertEqual([r['boundary'] for r in result], ['2026-12','2027-01','2027-01-03'])
 
     def test_coverage(self):
-        rows = read(OUT/'new_packages_monthly.csv')
+        rows = read(OUT/'new_packages_observed.csv')
         self.assertEqual(rows[0]['month'], '2010-11')
         self.assertEqual(rows[0]['new_packages'], '4')
         for i, row in enumerate(rows):
@@ -65,7 +96,7 @@ class Tests(unittest.TestCase):
     def test_reconciliation(self):
         manifest = read(ROOT/'snapshots.csv')
         intervals = read(OUT/'intervals.csv')
-        monthly = {r['month']:r for r in read(OUT/'new_packages_monthly.csv')}
+        monthly = {r['month']:r for r in read(OUT/'new_packages_observed.csv')}
         self.assertEqual(len(intervals), len(manifest)-1)
         for i, r in enumerate(intervals):
             self.assertEqual([r['start'],r['end']], [m['boundary'] for m in manifest[i:i+2]])

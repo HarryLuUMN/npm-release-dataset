@@ -45,7 +45,7 @@ def aggregate(monthly, intervals):
 
 
 def build_quarters():
-    with (DATA/'new_packages_monthly.csv').open() as f, (DATA/'intervals.csv').open() as g:
+    with (DATA/'new_packages_observed.csv').open() as f, (DATA/'intervals.csv').open() as g:
         rows = list(aggregate(csv.DictReader(f), csv.DictReader(g)))
     with (DATA/'new_packages_quarterly.csv').open('w', newline='') as f:
         writer = csv.writer(f, lineterminator='\n')

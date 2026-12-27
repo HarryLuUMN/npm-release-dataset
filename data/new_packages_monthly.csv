@@ -173,8 +173,8 @@ month,new_packages,scoped,unscoped,method,status
 2025-02,17591,8209,9382,snapshot,observed
 2025-03,37239,22384,14855,snapshot,observed
 2025-04,20125,10351,9774,snapshot,observed
-2025-05,,,,snapshot,missing_boundary
-2025-06,,,,snapshot,missing_boundary
+2025-05,49190,23732,25458,creation_date_split,estimated
+2025-06,52829,23994,28835,creation_date_split,estimated
 2025-07,34376,16800,17576,snapshot,late_boundary
 2025-08,36503,18369,18134,snapshot,observed
 2025-09,33476,17400,16076,snapshot,observed

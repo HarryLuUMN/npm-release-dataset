@@ -1,0 +1,5 @@
+scope,source,prior,may,june,july,missing,invalid
+scoped,archive,9205,7777,7982,279,0,0
+scoped,registry_sample,198,205,204,8,77,5
+unscoped,archive,69,137,159,1,0,0
+unscoped,registry_sample,492,453,513,18,0,17
