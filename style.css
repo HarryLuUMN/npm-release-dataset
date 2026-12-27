@@ -82,5 +82,3 @@ article{margin-bottom:18px}
 [hidden]{display:none!important}
 .mini .label::after{content:" ↗";font-size:.7em;color:#666}
 @media(max-width:700px){.mini .label::after{content:""}}
-
-#coverage{margin:0 0 16px;line-height:1.6;font-style:italic}

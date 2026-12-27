@@ -2,7 +2,6 @@
 const $ = s => document.querySelector(s);
 const fmt = n => n == null ? '—' : n.toLocaleString('en-US');
 const month = s => new Date(s+'-01T00:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});
-const statusText = {estimated:'Estimated',observed:'Monthly list',survivors:'Archive',partial_start:'Partial archive',late_boundary:'Late cutoff',missing_boundary:'Missing cutoff',provisional:'Provisional'};
 const metrics = {
   total:['Cumulative names','Distinct names observed since November 2010, including those later removed.'],
   new_packages:['New packages','Names observed for the first time this month. Each name counts once.'],
@@ -67,11 +66,8 @@ async function init(){
   window.addEventListener('resize',render);
 }
 function table(){
-  const note=$('#coverage');
-  note.hidden=$('#year').value!=='2025';
-  note.innerHTML='May and June are <b>estimates</b> based on package creation dates. Their combined count of <b>102,019</b> was measured directly. <a href="data/new_packages_observed.csv" download>Original CSV ↓</a>';
   $('tbody').innerHTML=data.filter(r=>r.month.startsWith($('#year').value)).reverse().map(r=>
-    '<tr>'+[month(r.month),fmt(r.new_packages),fmt(r.scoped),fmt(r.unscoped),value(r.share,'share'),statusText[r.status]]
+    '<tr>'+[month(r.month),fmt(r.new_packages),fmt(r.scoped),fmt(r.unscoped),value(r.share,'share')]
     .map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
 }
 function select(key){
@@ -108,12 +104,8 @@ function point(e){
 function inspect(i,active){
   index=Math.min(rows.length-1,Math.max(0,i));
   const r=rows[index];
-  const combined=r.status==='estimated' && (metric==='total'||metric==='closing') && r.month==='2025-06';
-  const label=combined?'July 1 check':metric==='closing'&&r.closing==null?'No list':statusText[r.status];
-  $('#period').textContent=month(r.month)+' · '+label;
-  $('#definition').textContent=r.status==='estimated'
-    ? 'May and June added 102,019 names together. Creation dates estimate the split because the June 1 list is missing.'
-    : metrics[metric][1];
+  const label=metric==='closing' && r.closing==null ? 'No list' : partial(r) ? 'Partial' : '';
+  $('#period').textContent=month(r.month)+(label?' · '+label:'');
   $('#value').textContent=value(r[metric],metric);
   const cumulative=metric==='total';
   const parts=cumulative ? ['totalScoped','totalUnscoped']:['scoped','unscoped'];
@@ -176,11 +168,6 @@ function chart(el,key,small){
     const main=k===key,dashed=k.toLowerCase().includes('unscoped')&&!main;
     html+='<path d="'+path+'" fill="none" stroke="'+(main?'#090909':dashed?'#999':'#555')+'" stroke-width="'+(main?small?1.8:3.4:1.5)+'" stroke-linejoin="round" stroke-dasharray="'+(dashed?'5 3':'')+'"/>';
     if(main)series.forEach((r,i)=>{
-      const estimated=r.status==='estimated' && key!=='closing' && !(key==='total'&&r.month==='2025-06');
-      if(estimated && r[k]!=null){
-        const size=small?3:5;
-        html+='<path transform="translate('+x(i)+' '+y(r[k])+')" d="M0 -'+size+'L'+size+' 0L0 '+size+'L-'+size+' 0Z" fill="white" stroke="black" stroke-width="1.4"/>';
-      }
       if(r[k]!=null&&(partial(r)||i===series.length-1||i===series.length-2&&partial(series.at(-1))))
         html+=dot(x(i),y(r[k]),small?2.2:3.7,partial(r)?'white':'black');
     });
